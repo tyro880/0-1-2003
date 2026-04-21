@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title">会员约课</h1>
+            <p class="text-muted">查看本周课程并为会员预约</p>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="d-flex gap-4">
+            <div class="d-flex align-items-center">
+                <span class="status-dot bg-success me-2"></span>
+                <span>可预约</span>
+            </div>
+            <div class="d-flex align-items-center">
+                <span class="status-dot bg-secondary me-2"></span>
+                <span>已满员</span>
+            </div>
+            <div class="d-flex align-items-center">
+                <span class="status-dot bg-primary me-2"></span>
+                <span>已预约</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="calendar-week">
+            <div class="calendar-header">
+                <div class="calendar-cell">课程</div>
+                {% for i in range(7) %}
+                <div class="calendar-cell text-center {% if week_dates[i] == today %}today{% endif %}">
+                    <div class="fw-bold">周{{ weekday_names[i] }}</div>
+                    <div class="small text-muted">{{ date_strs[i] }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            {% set processed_courses = [] %}
+            {% for date_str in date_strs %}
+                {% if date_str in bookings_by_date_member %}
+                    {% for course_id, data in bookings_by_date_member[date_str].items() %}
+                        {% if course_id not in processed_courses %}
+                            {% set _ = processed_courses.append(course_id) %}
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+            {% endfor %}
+            
+            {% for course in courses %}
+            <div class="calendar-row">
+                <div class="calendar-cell">
+                    <div class="fw-bold">{{ course.course_name }}</div>
+                    <div class="small text-muted">{{ course.coach.name }} · {{ course.start_time }}-{{ course.end_time }}</div>
+                </div>
+                
+                {% for i in range(7) %}
+                {% set date = week_dates[i] %}
+                {% set day_of_week = date.isoweekday() %}
+                {% set date_str = date_strs[i] %}
+                
+                {% if course.weekday == day_of_week %}
+                    {% set is_full = course.booked >= course.capacity %}
+                    {% set bookings_info = bookings_by_date_member.get(date_str, {}) %}
+                    {% set course_bookings = bookings_info.get(course.id, {}) %}
+                    {% set is_booked = course_bookings.get('booked_members', [])|length > 0 %}
+                    
+                    <div class="calendar-cell">
+                        <div class="course-card {% if is_full %}full{% elif is_booked %}booked{% else %}available{% endif %}"
+                             data-course-id="{{ course.id }}"
+                             data-date="{{ date_str }}"
+                             data-course-name="{{ course.course_name }}">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="small">{{ course.start_time }}</span>
+                                <span class="badge {% if is_full %}bg-secondary{% elif is_booked %}bg-primary{% else %}bg-success{% endif %}">
+                                    {{ course.booked }}/{{ course.capacity }}
+                                </span>
+                            </div>
+                            <div class="small mt-1">{{ course.classroom }}</div>
+                            
+                            {% if not is_full %}
+                            <button type="button" class="btn btn-sm {% if is_booked %}btn-primary{% else %}btn-outline-success{% endif %} w-100 mt-2" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#bookModal"
+                                    data-course-id="{{ course.id }}"
+                                    data-date="{{ date_str }}"
+                                    data-course-name="{{ course.course_name }}">
+                                {% if is_booked %}已预约{% else %}预约{% endif %}
+                            </button>
+                            {% else %}
+                            <span class="badge bg-secondary w-100 mt-2 py-2">已满</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="calendar-cell"></div>
+                {% endif %}
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="bookModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="bookForm" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title">会员约课</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">课程信息</label>
+                        <p class="mb-0" id="modalCourseName"></p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">选择会员</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="memberSearch" placeholder="搜索会员姓名/手机号...">
+                            <button type="button" class="btn btn-outline-secondary" id="searchMemberBtn">
+                                <i class="bi bi-search"></i>
+                            </button>
+                        </div>
+                        <div id="memberList" class="mt-2" style="max-height: 200px; overflow-y: auto;"></div>
+                        <input type="hidden" name="member_id" id="selectedMemberId">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary" id="confirmBookBtn" disabled>确认预约</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const bookModal = document.getElementById('bookModal');
+let currentCourseId = null;
+let currentDate = null;
+
+bookModal.addEventListener('show.bs.modal', function (event) {
+    const button = event.relatedTarget;
+    currentCourseId = button.getAttribute('data-course-id');
+    currentDate = button.getAttribute('data-date');
+    const courseName = button.getAttribute('data-course-name');
+    
+    document.getElementById('modalCourseName').textContent = courseName + ' (' + currentDate + ')';
+    document.getElementById('bookForm').action = '/bookings/book/' + currentCourseId + '/' + currentDate;
+    document.getElementById('memberSearch').value = '';
+    document.getElementById('memberList').innerHTML = '';
+    document.getElementById('selectedMemberId').value = '';
+    document.getElementById('confirmBookBtn').disabled = true;
+});
+
+let searchTimeout;
+document.getElementById('memberSearch').addEventListener('input', function() {
+    clearTimeout(searchTimeout);
+    const query = this.value;
+    
+    searchTimeout = setTimeout(() => {
+        if (query.length >= 1) {
+            fetch('/api/members?q=' + encodeURIComponent(query))
+                .then(response => response.json())
+                .then(data => {
+                    const memberList = document.getElementById('memberList');
+                    if (data.length === 0) {
+                        memberList.innerHTML = '<div class="text-muted p-2">未找到会员</div>';
+                    } else {
+                        memberList.innerHTML = data.map(m => `
+                            <div class="list-group-item list-group-item-action cursor-pointer" 
+                                 data-member-id="${m.id}"
+                                 data-member-name="${m.name}">
+                                <div class="fw-bold">${m.name}</div>
+                                <div class="small text-muted">${m.phone} · ${m.card_type}</div>
+                            </div>
+                        `).join('');
+                        
+                        memberList.querySelectorAll('.list-group-item').forEach(item => {
+                            item.addEventListener('click', function() {
+                                document.querySelectorAll('#memberList .list-group-item').forEach(i => {
+                                    i.classList.remove('active');
+                                });
+                                this.classList.add('active');
+                                document.getElementById('selectedMemberId').value = this.getAttribute('data-member-id');
+                                document.getElementById('confirmBookBtn').disabled = false;
+                            });
+                        });
+                    }
+                });
+        }
+    }, 300);
+});
+</script>
+{% endblock %}

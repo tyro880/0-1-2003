@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title">{% if coach %}编辑教练{% else %}添加教练{% endif %}</h1>
+            <p class="text-muted">{% if coach %}修改教练信息{% else %}创建新教练档案{% endif %}</p>
+        </div>
+        <a href="{{ url_for('coaches.list') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="POST" class="needs-validation" novalidate>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">姓名 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" name="name" value="{{ coach.name if coach else '' }}" required>
+                    <div class="invalid-feedback">请输入姓名</div>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">手机号 <span class="text-danger">*</span></label>
+                    <input type="tel" class="form-control" name="phone" value="{{ coach.phone if coach else '' }}" required>
+                    <div class="invalid-feedback">请输入手机号</div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-8 mb-3">
+                    <label class="form-label">专长标签</label>
+                    <input type="text" class="form-control" name="specialty" placeholder="多个标签用逗号分隔，如：瑜伽,有氧操,普拉提" value="{{ coach.specialty if coach else '' }}">
+                    <small class="text-muted">多个专长用逗号分隔</small>
+                </div>
+                
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">状态</label>
+                    <select name="status" class="form-select">
+                        <option value="在职" {% if coach and coach.status == '在职' %}selected{% endif %}>在职</option>
+                        <option value="离职" {% if coach and coach.status == '离职' %}selected{% endif %}>离职</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="bi bi-check-lg me-1"></i>保存
+                    </button>
+                    <a href="{{ url_for('coaches.list') }}" class="btn btn-secondary">
+                        <i class="bi bi-x-lg me-1"></i>取消
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
