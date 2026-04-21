@@ -1,6 +1,7 @@
-from flask import Flask, render_template, redirect, url_for, session, flash, request
+from flask import Flask, render_template, redirect, url_for, session, flash, request, jsonify
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from datetime import datetime, timedelta
+from sqlalchemy import or_
 import os
 
 from models import db
@@ -109,6 +110,28 @@ def create_app():
             pie_labels=pie_labels,
             pie_data=pie_data
         )
+    
+    @app.route('/api/members')
+    @login_required
+    def api_members():
+        search = request.args.get('q', '', type=str)
+        query = Member.query.filter(Member.status == '正常')
+        if search:
+            search_pattern = f'%{search}%'
+            query = query.filter(
+                or_(
+                    Member.name.like(search_pattern),
+                    Member.phone.like(search_pattern)
+                )
+            )
+        members = query.limit(10).all()
+        return jsonify([{
+            'id': m.id,
+            'name': m.name,
+            'phone': m.phone,
+            'card_type': m.card_type,
+            'remaining_count': m.remaining_count
+        } for m in members])
     
     with app.app_context():
         db.create_all()

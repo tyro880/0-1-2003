@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify
 from flask_login import login_required, current_user
 from datetime import datetime, timedelta
+from sqlalchemy import or_
 from models import Member, Course, Booking, Coach, db
 
 bookings = Blueprint('bookings', __name__)
@@ -182,13 +183,15 @@ def do_checkin(booking_id):
 @login_required
 def api_members():
     search = request.args.get('q', '', type=str)
-    today = datetime.now().date()
     
     query = Member.query.filter(Member.status == '正常')
     if search:
+        search_pattern = f'%{search}%'
         query = query.filter(
-            Member.name.contains(search) | 
-            Member.phone.contains(search)
+            or_(
+                Member.name.like(search_pattern),
+                Member.phone.like(search_pattern)
+            )
         )
     
     members = query.limit(10).all()

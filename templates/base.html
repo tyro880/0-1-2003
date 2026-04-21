@@ -31,7 +31,7 @@
             {% endif %}
             
             {% if current_user.role in ['admin'] %}
-            <a href="{{ url_for('coaches.list') }}" class="nav-link {% if 'coaches.' in request.endpoint %}active{% endif %}">
+            <a href="{{ url_for('coaches.list') }}" class="nav-link {% if 'coaches.' in request.endpoint and 'coach_' not in request.endpoint %}active{% endif %}">
                 <i class="bi bi-person-badge"></i>
                 <span>教练管理</span>
             </a>
@@ -62,6 +62,21 @@
             <a href="{{ url_for('finance.list') }}" class="nav-link {% if 'finance.' in request.endpoint %}active{% endif %}">
                 <i class="bi bi-cash-stack"></i>
                 <span>收费记录</span>
+            </a>
+            {% endif %}
+            
+            {% if current_user.role in ['coach'] %}
+            <a href="{{ url_for('coaches.coach_members') }}" class="nav-link {% if request.endpoint == 'coaches.coach_members' %}active{% endif %}">
+                <i class="bi bi-people"></i>
+                <span>会员管理</span>
+            </a>
+            <a href="{{ url_for('coaches.coach_bookings') }}" class="nav-link {% if request.endpoint == 'coaches.coach_bookings' %}active{% endif %}">
+                <i class="bi bi-calendar-check"></i>
+                <span>预约处理</span>
+            </a>
+            <a href="{{ url_for('coaches.coach_courses') }}" class="nav-link {% if request.endpoint == 'coaches.coach_courses' %}active{% endif %}">
+                <i class="bi bi-calendar3"></i>
+                <span>我的课程</span>
             </a>
             {% endif %}
         </nav>
