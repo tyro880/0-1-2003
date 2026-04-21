@@ -156,7 +156,7 @@ bookModal.addEventListener('show.bs.modal', function (event) {
     const courseName = button.getAttribute('data-course-name');
     
     document.getElementById('modalCourseName').textContent = courseName + ' (' + currentDate + ')';
-    document.getElementById('bookForm').action = '/book/' + currentCourseId + '/' + currentDate;
+    document.getElementById('bookForm').action = '/bookings/book/' + currentCourseId + '/' + currentDate;
     document.getElementById('memberSearch').value = '';
     document.getElementById('memberList').innerHTML = '';
     document.getElementById('selectedMemberId').value = '';
