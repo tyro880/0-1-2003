@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title">会员管理</h1>
+            <p class="text-muted">管理健身房会员信息</p>
+        </div>
+        <a href="{{ url_for('members.add') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>添加会员
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <form class="row g-2 align-items-center">
+            <div class="col-auto">
+                <input type="text" class="form-control" name="search" placeholder="搜索姓名/手机号" value="{{ search }}">
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="bi bi-search"></i> 搜索
+                </button>
+            </div>
+            {% if search %}
+            <div class="col-auto">
+                <a href="{{ url_for('members.list') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle"></i> 清除
+                </a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>姓名</th>
+                        <th>手机号</th>
+                        <th>卡类型</th>
+                        <th>到期日</th>
+                        <th>剩余次数</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for member in pagination.items %}
+                    {% set is_expire_soon = member.expire_date <= today and member.expire_date >= today and member.status == '正常' %}
+                    <tr>
+                        <td>{{ member.id }}</td>
+                        <td>{{ member.name }}</td>
+                        <td>{{ member.phone }}</td>
+                        <td>
+                            <span class="badge bg-info">{{ member.card_type }}</span>
+                        </td>
+                        <td class="{% if is_expire_soon %}text-danger fw-bold{% endif %}">
+                            {{ member.expire_date }}
+                            {% if is_expire_soon %}
+                            <span class="badge bg-warning ms-1">即将过期</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if member.card_type == '次卡' %}
+                            <span class="badge bg-primary">{{ member.remaining_count }}次</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if member.status == '正常' %}
+                            <span class="badge bg-success">正常</span>
+                            {% elif member.status == '过期' %}
+                            <span class="badge bg-danger">过期</span>
+                            {% else %}
+                            <span class="badge bg-warning">停卡</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{{ url_for('members.edit', id=member.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil"></i> 编辑
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#renewModal-{{ member.id }}">
+                                    <i class="bi bi-arrow-repeat"></i> 续费
+                                </button>
+                                {% if current_user.is_admin() %}
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal-{{ member.id }}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <div class="modal fade" id="renewModal-{{ member.id }}" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form action="{{ url_for('members.renew', id=member.id) }}" method="POST">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">会员续费</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">会员信息</label>
+                                            <p class="mb-1"><strong>姓名：</strong>{{ member.name }}</p>
+                                            <p class="mb-1"><strong>当前卡类型：</strong>{{ member.card_type }}</p>
+                                            <p class="mb-1"><strong>当前到期日：</strong>{{ member.expire_date }}</p>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">续费类型</label>
+                                            <select name="renew_type" class="form-select" required>
+                                                <option value="原卡类型">原卡类型续期</option>
+                                                <option value="月卡">月卡 (¥399)</option>
+                                                <option value="季卡">季卡 (¥999)</option>
+                                                <option value="年卡">年卡 (¥2999)</option>
+                                                <option value="次卡">次卡 (¥599/20次)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                        <button type="submit" class="btn btn-success">确认续费</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="modal fade" id="deleteModal-{{ member.id }}" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form action="{{ url_for('members.delete', id=member.id) }}" method="POST">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title text-danger">确认删除</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <p>确定要删除会员 <strong>{{ member.name }}</strong> 吗？</p>
+                                        <p class="text-danger small">此操作不可恢复！</p>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                        <button type="submit" class="btn btn-danger">确认删除</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('members.list', page=pagination.prev_num, search=search) }}">上一页</a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages() %}
+                {% if page_num %}
+                <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('members.list', page=page_num, search=search) }}">{{ page_num }}</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('members.list', page=pagination.next_num, search=search) }}">下一页</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

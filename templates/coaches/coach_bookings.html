@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title">预约处理</h1>
+            <p class="text-muted">管理今天和明天的学员预约</p>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-calendar-check me-2"></i>
+                    今天 ({{ today }})
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if today_bookings %}
+                <div class="list-group">
+                    {% for booking in today_bookings %}
+                    <div class="list-group-item p-4">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="fw-bold mb-1">{{ booking.course.course_name }}</h6>
+                                <p class="mb-1 text-muted">
+                                    <i class="bi bi-person me-1"></i>{{ booking.member.name }}
+                                    <span class="mx-2">|</span>
+                                    <i class="bi bi-telephone me-1"></i>{{ booking.member.phone }}
+                                </p>
+                                <p class="mb-2 text-muted">
+                                    <i class="bi bi-clock me-1"></i>{{ booking.course.start_time }} - {{ booking.course.end_time }}
+                                    <span class="mx-2">|</span>
+                                    <i class="bi bi-geo-alt me-1"></i>{{ booking.course.classroom }}
+                                </p>
+                                {% if booking.checkin_time %}
+                                <span class="badge bg-success">
+                                    <i class="bi bi-check-circle me-1"></i>
+                                    已签到 {{ booking.checkin_time.strftime('%H:%M') }}
+                                </span>
+                                {% else %}
+                                <span class="badge bg-warning">
+                                    <i class="bi bi-exclamation-circle me-1"></i>
+                                    待签到
+                                </span>
+                                {% endif %}
+                            </div>
+                            <div class="btn-group">
+                                {% if not booking.checkin_time %}
+                                <button type="button" class="btn btn-success checkin-btn" 
+                                        data-booking-id="{{ booking.id }}"
+                                        data-member-name="{{ booking.member.name }}">
+                                    <i class="bi bi-check-lg"></i> 签到
+                                </button>
+                                <form action="{{ url_for('coaches.coach_cancel_booking', booking_id=booking.id) }}" method="POST" style="display:inline">
+                                    <button type="submit" class="btn btn-outline-danger" 
+                                            onclick="return confirm('确定取消 {{ booking.member.name }} 的预约吗？')">
+                                        <i class="bi bi-x-circle"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-calendar-x text-muted" style="font-size: 3rem;"></i>
+                    <h6 class="mt-3 text-muted">今天暂无预约</h6>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-calendar me-2"></i>
+                    明天 ({{ tomorrow }})
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if tomorrow_bookings %}
+                <div class="list-group">
+                    {% for booking in tomorrow_bookings %}
+                    <div class="list-group-item p-4">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="fw-bold mb-1">{{ booking.course.course_name }}</h6>
+                                <p class="mb-1 text-muted">
+                                    <i class="bi bi-person me-1"></i>{{ booking.member.name }}
+                                    <span class="mx-2">|</span>
+                                    <i class="bi bi-telephone me-1"></i>{{ booking.member.phone }}
+                                </p>
+                                <p class="mb-2 text-muted">
+                                    <i class="bi bi-clock me-1"></i>{{ booking.course.start_time }} - {{ booking.course.end_time }}
+                                    <span class="mx-2">|</span>
+                                    <i class="bi bi-geo-alt me-1"></i>{{ booking.course.classroom }}
+                                </p>
+                                <span class="badge bg-secondary">
+                                    <i class="bi bi-clock me-1"></i>
+                                    待上课
+                                </span>
+                            </div>
+                            <div class="btn-group">
+                                <form action="{{ url_for('coaches.coach_cancel_booking', booking_id=booking.id) }}" method="POST" style="display:inline">
+                                    <button type="submit" class="btn btn-outline-danger" 
+                                            onclick="return confirm('确定取消 {{ booking.member.name }} 的预约吗？')">
+                                        <i class="bi bi-x-circle me-1"></i>取消
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-calendar-x text-muted" style="font-size: 3rem;"></i>
+                    <h6 class="mt-3 text-muted">明天暂无预约</h6>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.checkin-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const bookingId = this.getAttribute('data-booking-id');
+        const memberName = this.getAttribute('data-member-name');
+        
+        this.disabled = true;
+        this.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>签到中...';
+        
+        fetch('/coaches/coach_bookings/checkin/' + bookingId, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(memberName + ' 签到成功！');
+                location.reload();
+            } else {
+                alert(data.message);
+                this.disabled = false;
+                this.innerHTML = '<i class="bi bi-check-lg"></i> 签到';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('签到失败，请重试');
+            this.disabled = false;
+            this.innerHTML = '<i class="bi bi-check-lg"></i> 签到';
+        });
+    });
+});
+</script>
+{% endblock %}
