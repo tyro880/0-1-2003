@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% set is_login_page = true %}
+
+{% block login_content %}
+<div class="login-bg">
+    <div class="container">
+        <div class="row justify-content-center align-items-center min-vh-100">
+            <div class="col-md-5">
+                <div class="login-card">
+                    <div class="text-center mb-4">
+                        <div class="login-icon">
+                            <i class="bi bi-heart-pulse"></i>
+                        </div>
+                        <h3 class="mt-3 mb-1">健身房管理系统</h3>
+                        <p class="text-muted">请登录您的账户</p>
+                    </div>
+                    
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+                    
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label class="form-label">用户名</label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi bi-person"></i>
+                                </span>
+                                <input type="text" class="form-control" name="username" placeholder="请输入用户名" required>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">密码</label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi bi-lock"></i>
+                                </span>
+                                <input type="password" class="form-control" name="password" placeholder="请输入密码" required>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100 btn-login">
+                            <i class="bi bi-box-arrow-in-right"></i> 登 录
+                        </button>
+                    </form>
+                    
+                    <div class="mt-4 text-center small text-muted">
+                        <p class="mb-1">测试账号：</p>
+                        <p class="mb-0">admin / admin123 (管理员)</p>
+                        <p class="mb-0">reception / 123456 (前台)</p>
+                        <p>coach1 / 123456 (教练)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

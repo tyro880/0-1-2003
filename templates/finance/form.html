@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title">{% if payment %}编辑收费记录{% else %}添加收费记录{% endif %}</h1>
+            <p class="text-muted">{% if payment %}修改收费记录{% else %}创建新收费记录{% endif %}</p>
+        </div>
+        <a href="{{ url_for('finance.list') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="POST" class="needs-validation" novalidate>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">会员姓名 <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <select name="member_id" class="form-select" id="memberSelect">
+                            <option value="">请选择会员</option>
+                            {% for member in members %}
+                            <option value="{{ member.id }}" 
+                                    data-name="{{ member.name }}"
+                                    {% if payment and payment.member_id == member.id %}selected{% endif %}>
+                                {{ member.name }} ({{ member.phone }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <small class="text-muted">选择会员后自动填充姓名</small>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">手动输入姓名</label>
+                    <input type="text" class="form-control" name="member_name" id="memberName" 
+                           value="{{ payment.member_name if payment else '' }}"
+                           placeholder="或手动输入（可选）">
+                    <small class="text-muted">如选择会员，此值会被覆盖</small>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">收费项目 <span class="text-danger">*</span></label>
+                    <select name="item" class="form-select" id="itemSelect" required>
+                        <option value="">请选择项目</option>
+                        <optgroup label="办卡">
+                            <option value="办卡-月卡" {% if payment and '办卡-月卡' in payment.item %}selected{% endif %}>办卡-月卡</option>
+                            <option value="办卡-季卡" {% if payment and '办卡-季卡' in payment.item %}selected{% endif %}>办卡-季卡</option>
+                            <option value="办卡-年卡" {% if payment and '办卡-年卡' in payment.item %}selected{% endif %}>办卡-年卡</option>
+                            <option value="办卡-次卡" {% if payment and '办卡-次卡' in payment.item %}selected{% endif %}>办卡-次卡</option>
+                        </optgroup>
+                        <optgroup label="续费">
+                            <option value="续费-月卡" {% if payment and '续费-月卡' in payment.item %}selected{% endif %}>续费-月卡</option>
+                            <option value="续费-季卡" {% if payment and '续费-季卡' in payment.item %}selected{% endif %}>续费-季卡</option>
+                            <option value="续费-年卡" {% if payment and '续费-年卡' in payment.item %}selected{% endif %}>续费-年卡</option>
+                            <option value="续费-次卡" {% if payment and '续费-次卡' in payment.item %}selected{% endif %}>续费-次卡</option>
+                        </optgroup>
+                        <optgroup label="私教">
+                            <option value="私教-单节" {% if payment and '私教-单节' in payment.item %}selected{% endif %}>私教-单节</option>
+                            <option value="私教-10节" {% if payment and '私教-10节' in payment.item %}selected{% endif %}>私教-10节</option>
+                        </optgroup>
+                        <option value="其他" {% if payment and payment.item == '其他' %}selected{% endif %}>其他</option>
+                    </select>
+                    <div class="invalid-feedback">请选择收费项目</div>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">金额 (元) <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text">¥</span>
+                        <input type="number" class="form-control" name="amount" min="0" step="0.01" 
+                               id="amountInput"
+                               value="{{ payment.amount if payment else '' }}" 
+                               placeholder="请输入金额" required>
+                    </div>
+                    <div class="invalid-feedback">请输入金额</div>
+                </div>
+            </div>
+            
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle me-2"></i>
+                提示：办卡/续费金额预设：月卡¥399、季卡¥999、年卡¥2999、次卡¥599
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="bi bi-check-lg me-1"></i>保存
+                    </button>
+                    <a href="{{ url_for('finance.list') }}" class="btn btn-secondary">
+                        <i class="bi bi-x-lg me-1"></i>取消
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const priceMap = {
+    '办卡-月卡': 399,
+    '办卡-季卡': 999,
+    '办卡-年卡': 2999,
+    '办卡-次卡': 599,
+    '续费-月卡': 399,
+    '续费-季卡': 999,
+    '续费-年卡': 2999,
+    '续费-次卡': 599,
+    '私教-单节': 200,
+    '私教-10节': 1800
+};
+
+document.getElementById('memberSelect').addEventListener('change', function() {
+    const selectedOption = this.options[this.selectedIndex];
+    if (selectedOption.value) {
+        document.getElementById('memberName').value = selectedOption.getAttribute('data-name');
+    }
+});
+
+document.getElementById('itemSelect').addEventListener('change', function() {
+    const item = this.value;
+    if (priceMap[item]) {
+        document.getElementById('amountInput').value = priceMap[item];
+    }
+});
+</script>
+{% endblock %}
