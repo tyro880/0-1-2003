@@ -69,7 +69,7 @@
                     {% set is_full = course.booked >= course.capacity %}
                     {% set bookings_info = bookings_by_date_member.get(date_str, {}) %}
                     {% set course_bookings = bookings_info.get(course.id, {}) %}
-                    {% set is_booked = course_bookings.get('booked_members', set())|length > 0 %}
+                    {% set is_booked = course_bookings.get('booked_members', [])|length > 0 %}
                     
                     <div class="calendar-cell">
                         <div class="course-card {% if is_full %}full{% elif is_booked %}booked{% else %}available{% endif %}"

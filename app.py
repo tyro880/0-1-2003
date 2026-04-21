@@ -28,16 +28,16 @@ def create_app():
     app.register_blueprint(auth_blueprint)
     
     from routes.members import members as members_blueprint
-    app.register_blueprint(members_blueprint)
+    app.register_blueprint(members_blueprint, url_prefix='/members')
     
     from routes.courses import courses as courses_blueprint
-    app.register_blueprint(courses_blueprint)
+    app.register_blueprint(courses_blueprint, url_prefix='/courses')
     
     from routes.bookings import bookings as bookings_blueprint
-    app.register_blueprint(bookings_blueprint)
+    app.register_blueprint(bookings_blueprint, url_prefix='/bookings')
     
     from routes.finance import finance as finance_blueprint
-    app.register_blueprint(finance_blueprint)
+    app.register_blueprint(finance_blueprint, url_prefix='/finance')
     
     from routes.coaches import coaches as coaches_blueprint
     app.register_blueprint(coaches_blueprint, url_prefix='/coaches')
