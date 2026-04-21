@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title">课程排班</h1>
+            <p class="text-muted">管理健身房课程安排</p>
+        </div>
+        <a href="{{ url_for('courses.add') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>添加课程
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>课程名称</th>
+                        <th>教练</th>
+                        <th>星期</th>
+                        <th>时间</th>
+                        <th>教室</th>
+                        <th>容量</th>
+                        <th>已约</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for course in pagination.items %}
+                    <tr>
+                        <td>
+                            <div class="fw-bold">{{ course.course_name }}</div>
+                        </td>
+                        <td>{{ course.coach.name }}</td>
+                        <td>
+                            <span class="badge bg-primary">{{ weekday_names[course.weekday] }}</span>
+                        </td>
+                        <td>{{ course.start_time }} - {{ course.end_time }}</td>
+                        <td>{{ course.classroom }}</td>
+                        <td>{{ course.capacity }}人</td>
+                        <td>
+                            {% if course.booked >= course.capacity %}
+                            <span class="badge bg-danger">{{ course.booked }}人</span>
+                            {% else %}
+                            <span class="badge bg-info">{{ course.booked }}人</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if course.booked >= course.capacity %}
+                            <span class="badge bg-secondary">已满</span>
+                            {% else %}
+                            <span class="badge bg-success">可约</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{{ url_for('courses.edit', id=course.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil"></i> 编辑
+                                </button>
+                                {% if course.booked == 0 %}
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal-{{ course.id }}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <div class="modal fade" id="deleteModal-{{ course.id }}" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form action="{{ url_for('courses.delete', id=course.id) }}" method="POST">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title text-danger">确认删除</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <p>确定要删除课程 <strong>{{ course.course_name }}</strong> 吗？</p>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                        <button type="submit" class="btn btn-danger">确认删除</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('courses.list', page=pagination.prev_num) }}">上一页</a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages() %}
+                {% if page_num %}
+                <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('courses.list', page=page_num) }}">{{ page_num }}</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('courses.list', page=pagination.next_num) }}">下一页</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
