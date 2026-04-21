@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title">{% if member %}编辑会员{% else %}添加会员{% endif %}</h1>
+            <p class="text-muted">{% if member %}修改会员信息{% else %}创建新会员账户{% endif %}</p>
+        </div>
+        <a href="{{ url_for('members.list') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="POST" class="needs-validation" novalidate>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">姓名 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" name="name" value="{{ member.name if member else '' }}" required>
+                    <div class="invalid-feedback">请输入姓名</div>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">手机号 <span class="text-danger">*</span></label>
+                    <input type="tel" class="form-control" name="phone" value="{{ member.phone if member else '' }}" required {% if member %}readonly{% endif %}>
+                    <div class="invalid-feedback">请输入手机号</div>
+                    {% if member %}<small class="text-muted">手机号不可修改</small>{% endif %}
+                </div>
+            </div>
+            
+            {% if not member %}
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">卡类型 <span class="text-danger">*</span></label>
+                    <select name="card_type" class="form-select" required>
+                        <option value="">请选择卡类型</option>
+                        <option value="月卡">月卡 (¥399/30天)</option>
+                        <option value="季卡">季卡 (¥999/90天)</option>
+                        <option value="年卡">年卡 (¥2999/365天)</option>
+                        <option value="次卡">次卡 (¥599/20次，90天有效)</option>
+                    </select>
+                </div>
+                
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">开卡日期 <span class="text-danger">*</span></label>
+                    <input type="date" class="form-control" name="start_date" value="{{ today }}" required>
+                </div>
+                
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">到期日期</label>
+                    <div class="form-control bg-light">根据卡类型自动计算</div>
+                </div>
+            </div>
+            {% endif %}
+            
+            {% if member %}
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">卡类型</label>
+                    <div class="form-control bg-light">{{ member.card_type }}</div>
+                </div>
+                
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">开卡日期</label>
+                    <div class="form-control bg-light">{{ member.start_date }}</div>
+                </div>
+                
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">到期日期</label>
+                    <div class="form-control bg-light">{{ member.expire_date }}</div>
+                </div>
+            </div>
+            
+            {% if member.card_type == '次卡' %}
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">剩余次数</label>
+                    <div class="form-control bg-light">{{ member.remaining_count }} 次</div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">状态</label>
+                    <select name="status" class="form-select">
+                        <option value="正常" {% if member.status == '正常' %}selected{% endif %}>正常</option>
+                        <option value="停卡" {% if member.status == '停卡' %}selected{% endif %}>停卡</option>
+                        <option value="过期" {% if member.status == '过期' %}selected{% endif %}>过期</option>
+                    </select>
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="row mt-4">
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="bi bi-check-lg me-1"></i>保存
+                    </button>
+                    <a href="{{ url_for('members.list') }}" class="btn btn-secondary">
+                        <i class="bi bi-x-lg me-1"></i>取消
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

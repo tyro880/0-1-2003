@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title">{% if course %}编辑课程{% else %}添加课程{% endif %}</h1>
+            <p class="text-muted">{% if course %}修改课程安排{% else %}创建新课程{% endif %}</p>
+        </div>
+        <a href="{{ url_for('courses.list') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="POST" class="needs-validation" novalidate>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">课程名称 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" name="course_name" value="{{ course.course_name if course else '' }}" required>
+                    <div class="invalid-feedback">请输入课程名称</div>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">教练 <span class="text-danger">*</span></label>
+                    <select name="coach_id" class="form-select" required>
+                        <option value="">请选择教练</option>
+                        {% for coach in coaches %}
+                        <option value="{{ coach.id }}" {% if course and course.coach_id == coach.id %}selected{% endif %}>
+                            {{ coach.name }} ({{ coach.specialty }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <div class="invalid-feedback">请选择教练</div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">星期 <span class="text-danger">*</span></label>
+                    <select name="weekday" class="form-select" required>
+                        <option value="">请选择星期</option>
+                        <option value="1" {% if course and course.weekday == 1 %}selected{% endif %}>周一</option>
+                        <option value="2" {% if course and course.weekday == 2 %}selected{% endif %}>周二</option>
+                        <option value="3" {% if course and course.weekday == 3 %}selected{% endif %}>周三</option>
+                        <option value="4" {% if course and course.weekday == 4 %}selected{% endif %}>周四</option>
+                        <option value="5" {% if course and course.weekday == 5 %}selected{% endif %}>周五</option>
+                        <option value="6" {% if course and course.weekday == 6 %}selected{% endif %}>周六</option>
+                        <option value="7" {% if course and course.weekday == 7 %}selected{% endif %}>周日</option>
+                    </select>
+                </div>
+                
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">开始时间 <span class="text-danger">*</span></label>
+                    <input type="time" class="form-control" name="start_time" value="{{ course.start_time if course else '' }}" required>
+                </div>
+                
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">结束时间 <span class="text-danger">*</span></label>
+                    <input type="time" class="form-control" name="end_time" value="{{ course.end_time if course else '' }}" required>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">教室 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" name="classroom" placeholder="如：操房A、瑜伽室、力量区" value="{{ course.classroom if course else '' }}" required>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">容量上限 <span class="text-danger">*</span></label>
+                    <input type="number" class="form-control" name="capacity" min="1" placeholder="最大容纳人数" value="{{ course.capacity if course else '' }}" required>
+                    {% if course %}
+                    <small class="text-muted">当前已预约：{{ course.booked }}人</small>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle me-2"></i>
+                提示：保存时会自动检测同教练或同教室同一时间是否有冲突。
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="bi bi-check-lg me-1"></i>保存
+                    </button>
+                    <a href="{{ url_for('courses.list') }}" class="btn btn-secondary">
+                        <i class="bi bi-x-lg me-1"></i>取消
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

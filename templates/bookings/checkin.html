@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">前台签到</h1>
+    <p class="text-muted">输入会员手机号查询今日预约并签到</p>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-qr-code-scan me-2"></i>会员签到
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-4">
+                        <label class="form-label">请输入会员手机号</label>
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text">
+                                <i class="bi bi-telephone"></i>
+                            </span>
+                            <input type="tel" class="form-control" name="phone" placeholder="请输入手机号" value="{{ phone }}" autofocus>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-search"></i> 查询
+                            </button>
+                        </div>
+                    </div>
+                </form>
+                
+                {% if member %}
+                <div class="member-info-card bg-light rounded p-4 mb-4">
+                    <div class="d-flex align-items-center">
+                        <div class="avatar-circle avatar-lg me-4">
+                            <i class="bi bi-person-fill"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-1">{{ member.name }}</h4>
+                            <p class="mb-1 text-muted">
+                                <i class="bi bi-telephone me-1"></i>{{ member.phone }}
+                            </p>
+                            <p class="mb-0">
+                                <span class="badge bg-info me-2">{{ member.card_type }}</span>
+                                {% if member.card_type == '次卡' %}
+                                <span class="badge bg-primary">剩余{{ member.remaining_count }}次</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if bookings %}
+                <h5 class="mb-3">今日预约课程</h5>
+                <div class="list-group">
+                    {% for booking in bookings %}
+                    <div class="list-group-item p-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="fw-bold mb-1">{{ booking.course.course_name }}</h6>
+                                <p class="mb-1 text-muted">
+                                    <i class="bi bi-person me-1"></i>{{ booking.course.coach.name }}
+                                    <span class="mx-2">|</span>
+                                    <i class="bi bi-clock me-1"></i>{{ booking.course.start_time }}-{{ booking.course.end_time }}
+                                </p>
+                                <p class="mb-0 text-muted">
+                                    <i class="bi bi-geo-alt me-1"></i>{{ booking.course.classroom }}
+                                </p>
+                            </div>
+                            <button type="button" class="btn btn-success btn-lg checkin-btn" 
+                                    data-booking-id="{{ booking.id }}"
+                                    data-member-name="{{ member.name }}"
+                                    data-course-name="{{ booking.course.course_name }}">
+                                <i class="bi bi-check-lg me-1"></i>签到
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-circle me-2"></i>
+                    该会员今日暂无预约课程
+                </div>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-info-circle me-2"></i>签到说明
+                </h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        次卡会员签到后自动扣减一次
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        签到成功后会播放提示音
+                    </li>
+                    <li>
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        仅限今日预约课程签到
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<audio id="successSound" preload="auto">
+    <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdH2LkJaUjo9+eXZ0dnh6gIyTk5GLi4F5eHVxd3Z5g4eLi4x+eXV0d3Z4gIaHjYt+fHhzdHV4f4OEhYiMfn15c3R1eH+DhIWEiH59eHRzdHh/g4SEhIB9eXh0c3R5f4ODg4B8eXd0c3R4f4OCggB7eHZ0c3R3eYKDgX96d3RzdHV3g4KBf3p2dHN0d3eCgYB9eXZzdHV3dIGBfHl4c3N0d3RggYF9eHRzc3R1cYCBfHh0c3NzdGx/gIB7d3Rzc3NyZ4CAeHV0c3NxcGp/gIB5c3RycXBpaYCAeHNxbnJva4CAeHVxa25ua21/gIB0cGlua21sbX+AgHRmaWlqa2xsg4CAeWVnaGlqa2xjgICAeFZmZ2dpa21kgICBd1pYWFlZWVppgICDdVpUVE1SU1FngYB0clJTU1FRU1dgg4Boc1BRUVFRU1VdgYNka09QUk9QUk1ZgYJiYEdFRURFRElWgICAX0U+RUVCP0VIU4CAV0I3QUU/PEJGU4CAUUFAPz08PkNFU3+ATz44Oz06OE9SUp8/Ozs4OTo1OE1NSTk9PDs6Njg3NjZLS0k2ODc2NTU1NkZIRjY0NTQ0MzMzRUVGNDQzMzIeMjIwQURCMjEiGx8uMSQsKSIbIBwgHB0dHh4eGhsYFBoWFhYVFRQTExMVFRcWFhYUExMTEhIWFhYVFBQUExMTEhMVFRQVFBQSExITExMVFRQUFBQQEBAQExMTExAQEBAQEBATExMTEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAREREREREREREREQERERERERERERERERERERERE=" type="audio/wav">
+</audio>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.checkin-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const bookingId = this.getAttribute('data-booking-id');
+        const memberName = this.getAttribute('data-member-name');
+        const courseName = this.getAttribute('data-course-name');
+        
+        this.disabled = true;
+        this.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>签到中...';
+        
+        fetch('/do_checkin/' + bookingId, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const audio = document.getElementById('successSound');
+                audio.play().catch(() => {});
+                
+                this.classList.remove('btn-success');
+                this.classList.add('btn-secondary');
+                this.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>已签到';
+                
+                alert(memberName + ' - ' + courseName + ' 签到成功！');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            this.disabled = false;
+            this.innerHTML = '<i class="bi bi-check-lg me-1"></i>签到';
+            alert('签到失败，请重试');
+        });
+    });
+});
+</script>
+{% endblock %}
